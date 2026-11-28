@@ -30,7 +30,7 @@ sealed class DocumentPart {
     };
   }
 
-  DocumentPartHandle<DocumentPart> get handle;
+  DocumentPartHandle get handle;
 
   /// This part as JSON, which [DocumentPart.fromJson] reads back.
   JsonObject toJson();
@@ -344,7 +344,7 @@ final class ChartPart extends DocumentPart {
 const _trackedChangeFields = {'handle', 'author', 'date', 'text'};
 
 JsonObject _trackedChangeJson(
-  DocumentPartHandle<DocumentPart> handle,
+  DocumentPartHandle handle,
   String author,
   RecordedTime? date,
   String text,

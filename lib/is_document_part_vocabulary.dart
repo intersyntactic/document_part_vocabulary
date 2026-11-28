@@ -1,6 +1,5 @@
 /// One part of a document whose content its text does not hold: its handle,
-/// such as `c1`, what reading it back gives, and the interface a driver
-/// implements to read one.
+/// such as `c1`, and what reading it back gives.
 library;
 
 export 'src/document_part.dart';

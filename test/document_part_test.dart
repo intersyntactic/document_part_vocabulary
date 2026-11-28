@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart';
 import 'package:is_document_part_vocabulary/is_document_part_vocabulary.dart';
-import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
 import 'package:test/test.dart';
 
 /// [part] through JSON text and back, as the airlock records it.
@@ -13,50 +12,7 @@ DocumentPart roundTrip(DocumentPart part) =>
 JsonObject withField(DocumentPart part, String key, Object? value) =>
     part.toJson().withFields({key: value});
 
-/// A reader that answers each kind with a fixed part, and says which
-/// method was asked.
-final class FixedReader implements ReadsDocumentParts {
-  final asked = <String>[];
-
-  @override
-  Future<Outcome<CommentPart>> readComment(Uint8List d, CommentHandle h) {
-    asked.add('comment');
-    return Future.value(Ran(CommentPart(handle: h, author: 'A', text: 't')));
-  }
-
-  @override
-  Future<Outcome<InsertionPart>> readInsertion(Uint8List d, InsertionHandle h) {
-    asked.add('insertion');
-    return Future.value(const NothingRan('no such insertion'));
-  }
-
-  @override
-  Future<Outcome<DeletionPart>> readDeletion(Uint8List d, DeletionHandle h) {
-    asked.add('deletion');
-    return Future.value(const NothingRan('no such deletion'));
-  }
-
-  @override
-  Future<Outcome<EquationPart>> readEquation(Uint8List d, EquationHandle h) {
-    asked.add('equation');
-    return Future.value(Ran(EquationPart(handle: h, omml: '<m:oMath/>')));
-  }
-
-  @override
-  Future<Outcome<ImagePart>> readImage(Uint8List d, ImageHandle h) {
-    asked.add('image');
-    return Future.value(const NothingRan('no such image'));
-  }
-
-  @override
-  Future<Outcome<ChartPart>> readChart(Uint8List d, ChartHandle h) {
-    asked.add('chart');
-    return Future.value(const NothingRan('no such chart'));
-  }
-}
-
 void main() {
-  final document = Uint8List(0);
   const c1 = CommentHandle.first();
   const im1 = ImageHandle.first();
 
@@ -107,6 +63,12 @@ void main() {
   ];
 
   group('handles', () {
+    test('next keeps the case, so a part can still require it', () {
+      final CommentHandle c2 = c1.next;
+      final ImageHandle im2 = im1.next;
+      expect([c2.toJson(), im2.toJson()], ['c2', 'im2']);
+    });
+
     test('count from 1 by kind', () {
       expect(c1.toJson(), 'c1');
       expect(c1.next.toJson(), 'c2');
@@ -179,25 +141,6 @@ void main() {
         DocumentPartHandle.parse('c1'),
         isNot(DocumentPartHandle.parse('ch1')),
       );
-    });
-  });
-
-  group('reading', () {
-    test('a handle reaches the method for its kind, typed by it', () async {
-      final reader = FixedReader();
-      final Outcome<CommentPart> comment = await reader.read(document, c1);
-      expect(comment, isA<Ran<CommentPart>>());
-      final parsed = DocumentPartHandle.parse('eq4')!;
-      final Outcome<DocumentPart> equation = await reader.read(
-        document,
-        parsed,
-      );
-      expect(switch (equation) {
-        Ran(:final output) => output.handle.toJson(),
-        _ => null,
-      }, 'eq4');
-      await reader.read(document, im1);
-      expect(reader.asked, ['comment', 'equation', 'image']);
     });
   });
 

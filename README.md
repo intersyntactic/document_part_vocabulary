@@ -11,9 +11,9 @@ it by the document and the handle.
 - `DocumentPartKind` is the closed set of kinds, each with its prefix:
   `c` comment, `i` insertion, `d` deletion, `eq` equation, `im` image,
   `ch` chart.
-- `DocumentPartHandle<P>` is a kind and a number, counted from 1 in
-  reading order among the parts of that kind. It has one case per kind,
-  such as `CommentHandle`, and `P` is the part it names. A handle is made
+- `DocumentPartHandle` is a kind and a number, counted from 1 in reading
+  order among the parts of that kind. It has one case per kind, such as
+  `CommentHandle`, whose `next` is the same case. A handle is made
   only by counting, `DocumentPartHandle.first(kind)` (or
   `CommentHandle.first()`) then `.next`, so one numbered 0 or below can't
   be built. `DocumentPartHandle.parse` reads one back from text and returns
@@ -48,13 +48,11 @@ a zone it doesn't name.
 which case it is. A read is strict: a field missing, extra or of the wrong
 type is a `FormatException`.
 
-## Reading
+## What it leaves out
 
-A driver implements `ReadsDocumentParts`, one method per kind, each given
-the document's bytes and a handle of that kind, and answering with an
-`Outcome` from `is_outcome_vocabulary`. `reader.read(document, handle)`
-takes any handle and calls the method for its kind, so reading a
-`CommentHandle` gives an `Outcome<CommentPart>`.
+Reading a part out of a document's bytes touches nothing outside the
+program, so it is a function of the module that reads documents, not an
+interface here.
 
 A handle means something only together with the document it came from
 and the reading order that numbered it. This package fixes the spelling.
@@ -64,5 +62,4 @@ document in the same order as whatever handed out the handle.
 Adding a kind is a breaking change, since a `switch` over the kinds has to
 handle it.
 
-It holds types and does nothing. It depends only on `checked_json` and
-`is_outcome_vocabulary`.
+It holds types and does nothing. It depends only on `checked_json`.

@@ -2,8 +2,7 @@ name: is_document_part_vocabulary
 description: >-
   One part of a document whose content its text does not hold, such as a
   comment, a tracked change, an equation, an image or a chart: its handle,
-  spelled like `c1`, what reading it back gives, and the interface that
-  reads one.
+  spelled like `c1`, and what reading it back gives.
 version: 0.2.0
 repository: https://github.com/intersyntactic/document_part_vocabulary
 
@@ -12,7 +11,6 @@ environment:
 
 dependencies:
   checked_json: ^0.4.2
-  is_outcome_vocabulary: ^0.1.0
 
 dev_dependencies:
   analyzer: ^14.7.0
