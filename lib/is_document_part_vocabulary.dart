@@ -1,7 +1,8 @@
-/// The handle of one part of a document whose content its text does not
-/// hold: a [DocumentPartKind] and its number in reading order, such as `c1`.
+/// One part of a document whose content its text does not hold: its handle,
+/// such as `c1`, and what reading it back gives.
 library;
 
-import 'src/document_part.dart';
-
 export 'src/document_part.dart';
+export 'src/document_part_handle.dart';
+export 'src/image_media_type.dart';
+export 'src/recorded_time.dart';

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+- **Breaking:** `DocumentPartHandle` is sealed, with one case per kind
+  (`CommentHandle`, `InsertionHandle`, `DeletionHandle`, `EquationHandle`,
+  `ImageHandle`, `ChartHandle`), and each case's `next` is that case.
+  `first(kind)` is a static method, so it is no longer `const`;
+  `CommentHandle.first()` and the others are. `parse`, `next`, `toJson`,
+  `pattern` and the spelling are unchanged.
+- `DocumentPart`, what reading a part gives, one case per kind, each
+  taking only its own kind of handle: `CommentPart`, `InsertionPart`,
+  `DeletionPart`, `EquationPart`, `ImagePart` (`EmbeddedImagePart` or
+  `LinkedImagePart`) and `ChartPart`, with `toJson` and a strict
+  `DocumentPart.fromJson`.
+- `RecordedTime`: a comment's or tracked change's date, either
+  `RecordedTimeUtc` or `RecordedTimeWithoutZone`.
+- `ImageMediaType`: a `KnownImageMediaType` of an `ImageFormat`, or an
+  `OtherImageMediaType`.
+- Depends on `checked_json`.
+
 ## 0.1.0
 
 - `DocumentPartKind`: comment, insertion, deletion, equation, image and
