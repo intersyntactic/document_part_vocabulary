@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Depends on `checked_json` ^0.5.0. No API change in this package.
+
 ## 0.2.0
 
 - **Breaking:** `DocumentPartHandle` is sealed, with one case per kind

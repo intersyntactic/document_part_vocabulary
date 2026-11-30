@@ -3,14 +3,14 @@ description: >-
   One part of a document whose content its text does not hold, such as a
   comment, a tracked change, an equation, an image or a chart: its handle,
   spelled like `c1`, and what reading it back gives.
-version: 0.2.0
+version: 0.3.0
 repository: https://github.com/intersyntactic/document_part_vocabulary
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
-  checked_json: ^0.4.2
+  checked_json: ^0.5.0
 
 dev_dependencies:
   analyzer: ^14.7.0
