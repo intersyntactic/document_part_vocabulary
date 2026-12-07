@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- **Breaking:** depends on `checked_json` ^0.6.0, whose `JsonObject` is in
+  `DocumentPart.fromJson` and `toJson`.
+- A refusal names the field by its whole path, as `checked_json` 0.6.0 does,
+  and a bad `bytes` field now says it should have been base64 whether it is
+  missing, not a string, or not base64.
+
 ## 0.3.0
 
 - Depends on `checked_json` ^0.5.0. No API change in this package.

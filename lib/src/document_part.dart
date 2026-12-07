@@ -17,9 +17,11 @@ sealed class DocumentPart {
   /// case it is, and a field missing, extra or of the wrong type is a
   /// [FormatException].
   factory DocumentPart.fromJson(JsonObject json) {
-    final handle =
-        DocumentPartHandle.parse(json.string('handle')) ??
-        (throw JsonFieldException('handle', 'a document part handle'));
+    final handle = json.parsed(
+      'handle',
+      DocumentPartHandle.parse,
+      'a document part handle',
+    );
     return switch (handle) {
       CommentHandle() => CommentPart._fromJson(handle, json),
       InsertionHandle() => InsertionPart._fromJson(handle, json),
@@ -78,8 +80,8 @@ final class CommentPart extends DocumentPart {
               DeletionHandle() ||
               EquationHandle() ||
               ImageHandle() ||
-              ChartHandle() => throw JsonFieldException(
-                'inReplyTo',
+              ChartHandle() => throw JsonFieldException.at(
+                json.path.named('inReplyTo'),
                 'a comment handle',
               ),
             },
@@ -255,10 +257,8 @@ final class EmbeddedImagePart extends ImagePart {
     }, 'an embedded image');
     return EmbeddedImagePart(
       handle: handle,
-      mediaType:
-          ImageMediaType.parse(json.string('mediaType')) ??
-          (throw JsonFieldException('mediaType', 'a media type')),
-      bytes: _base64(json, 'bytes'),
+      mediaType: json.parsed('mediaType', ImageMediaType.parse, 'a media type'),
+      bytes: json.parsed('bytes', base64Decode, 'base64'),
       altText: json.stringOrNull('altText'),
       title: json.stringOrNull('title'),
     );
@@ -299,9 +299,7 @@ final class LinkedImagePart extends ImagePart {
     }, 'a linked image');
     return LinkedImagePart(
       handle: handle,
-      target:
-          Uri.tryParse(json.string('target')) ??
-          (throw JsonFieldException('target', 'a URI')),
+      target: json.parsed('target', Uri.tryParse, 'a URI'),
       altText: json.stringOrNull('altText'),
       title: json.stringOrNull('title'),
     );
@@ -363,19 +361,5 @@ void _onlyFields(JsonObject json, Set<String> fields, String what) {
   }
 }
 
-RecordedTime? _dateOrNull(JsonObject json) {
-  final date = json.stringOrNull('date');
-  if (date == null) return null;
-  return RecordedTime.parse(date) ??
-      (throw JsonFieldException('date', 'an ISO 8601 time'));
-}
-
-Uint8List _base64(JsonObject json, String field) {
-  try {
-    return base64Decode(json.string(field));
-  } on JsonFieldException {
-    rethrow;
-  } on FormatException {
-    throw JsonFieldException(field, 'base64');
-  }
-}
+RecordedTime? _dateOrNull(JsonObject json) =>
+    json.parsedOrNull('date', RecordedTime.parse, 'an ISO 8601 time');
