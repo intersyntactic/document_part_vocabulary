@@ -191,25 +191,37 @@ void main() {
     });
 
     test('a refusal never repeats what the sender wrote', () {
-      const sent = 'sender-words';
+      // Invalid for every parser below: base64 alone takes `-` as a digit.
+      const sent = 'sender words!';
       for (final bad in [
         withField(parts.first, sent, 1),
         withField(parts[5], 'stored', sent),
         withField(parts.first, 'inReplyTo', sent),
         withField(parts.first, 'handle', sent),
+        withField(parts.first, 'date', sent),
+        withField(parts[5], 'mediaType', sent),
+        withField(parts[5], 'bytes', sent),
       ]) {
         expect(
           () => DocumentPart.fromJson(bad),
           throwsA(
             isA<JsonFieldException>().having(
-              (e) => e.message,
-              'message',
-              isNot(contains(sent)),
+              (e) => e.toString(),
+              'everything it prints',
+              allOf(contains('FormatException: '), isNot(contains(sent))),
             ),
           ),
           reason: '$bad',
         );
       }
+    });
+
+    test('an optional field present as null reads as absent', () {
+      final comment = parts[1].toJson().withFields({
+        'initials': null,
+        'anchoredText': null,
+      });
+      expect(DocumentPart.fromJson(comment).toJson(), parts[1].toJson());
     });
 
     test('a field from another case is refused', () {

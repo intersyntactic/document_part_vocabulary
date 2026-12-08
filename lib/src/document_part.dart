@@ -199,7 +199,7 @@ sealed class ImagePart extends DocumentPart {
   const ImagePart({required this.handle, this.altText, this.title});
 
   factory ImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
-      switch (r.oneOf('stored', _ImageStorage.values, (s) => s.name)) {
+      switch (r.oneOf('stored', _ImageStorage.values, (s) => s.spelling)) {
         _ImageStorage.embedded => EmbeddedImagePart._read(handle, r),
         _ImageStorage.linked => LinkedImagePart._read(handle, r),
       };
@@ -240,7 +240,7 @@ final class EmbeddedImagePart extends ImagePart {
   @override
   JsonObject toJson() => JsonObject.of({
     'handle': handle.toJson(),
-    'stored': _ImageStorage.embedded.name,
+    'stored': _ImageStorage.embedded.spelling,
     'mediaType': mediaType.toJson(),
     'bytes': base64Encode(bytes),
     'altText': ?altText,
@@ -271,7 +271,7 @@ final class LinkedImagePart extends ImagePart {
   @override
   JsonObject toJson() => JsonObject.of({
     'handle': handle.toJson(),
-    'stored': _ImageStorage.linked.name,
+    'stored': _ImageStorage.linked.spelling,
     'target': target.toString(),
     'altText': ?altText,
     'title': ?title,
@@ -298,7 +298,16 @@ final class ChartPart extends DocumentPart {
 }
 
 /// Where an image's bytes are, which its JSON's `stored` field names.
-enum _ImageStorage { embedded, linked }
+enum _ImageStorage {
+  embedded('embedded'),
+  linked('linked');
+
+  const _ImageStorage(this.spelling);
+
+  /// How the `stored` field writes it, kept apart from the Dart name so a
+  /// rename cannot change the JSON.
+  final String spelling;
+}
 
 JsonObject _trackedChangeJson(
   DocumentPartHandle handle,

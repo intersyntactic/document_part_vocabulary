@@ -5,8 +5,9 @@
 - **Breaking:** `DocumentPart.fromJson` refuses with a `JsonFieldException`
   that never repeats what the sender wrote. An extra field is counted rather
   than named, and an unknown `stored` value is refused by listing the values
-  it could have been, rather than echoing it. A caller that matched on the
-  old messages, or caught only a plain `FormatException`'s text, must change.
+  it could have been, rather than echoing it. `JsonFieldException` is a
+  `FormatException`, so a `catch` still catches it; only a caller that
+  matched on the old message text must change.
 
 ## 0.4.0
 
