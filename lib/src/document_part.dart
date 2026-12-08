@@ -15,22 +15,21 @@ sealed class DocumentPart {
 
   /// [json] as a [DocumentPart], read strictly: its `handle` says which
   /// case it is, and a field missing, extra or of the wrong type is a
-  /// [FormatException].
-  factory DocumentPart.fromJson(JsonObject json) {
-    final handle = json.parsed(
+  /// [JsonFieldException]. A refusal never repeats what the sender wrote.
+  factory DocumentPart.fromJson(JsonObject json) => json.strictly(
+    (r) => switch (r.parsed(
       'handle',
       DocumentPartHandle.parse,
       'a document part handle',
-    );
-    return switch (handle) {
-      CommentHandle() => CommentPart._fromJson(handle, json),
-      InsertionHandle() => InsertionPart._fromJson(handle, json),
-      DeletionHandle() => DeletionPart._fromJson(handle, json),
-      EquationHandle() => EquationPart._fromJson(handle, json),
-      ImageHandle() => ImagePart._fromJson(handle, json),
-      ChartHandle() => ChartPart._fromJson(handle, json),
-    };
-  }
+    )) {
+      final CommentHandle handle => CommentPart._read(handle, r),
+      final InsertionHandle handle => InsertionPart._read(handle, r),
+      final DeletionHandle handle => DeletionPart._read(handle, r),
+      final EquationHandle handle => EquationPart._read(handle, r),
+      final ImageHandle handle => ImagePart._read(handle, r),
+      final ChartHandle handle => ChartPart._read(handle, r),
+    },
+  );
 
   DocumentPartHandle get handle;
 
@@ -52,42 +51,29 @@ final class CommentPart extends DocumentPart {
     this.resolved = false,
   });
 
-  factory CommentPart._fromJson(CommentHandle handle, JsonObject json) {
-    _onlyFields(json, const {
-      'handle',
-      'author',
-      'initials',
-      'date',
-      'text',
-      'anchoredText',
-      'inReplyTo',
-      'resolved',
-    }, 'a comment');
-    final inReplyTo = json.stringOrNull('inReplyTo');
-    return CommentPart(
-      handle: handle,
-      author: json.string('author'),
-      initials: json.stringOrNull('initials'),
-      date: _dateOrNull(json),
-      text: json.string('text'),
-      anchoredText: json.stringOrNull('anchoredText'),
-      inReplyTo: inReplyTo == null
-          ? null
-          : switch (DocumentPartHandle.parse(inReplyTo)) {
-              final CommentHandle comment => comment,
-              null ||
-              InsertionHandle() ||
-              DeletionHandle() ||
-              EquationHandle() ||
-              ImageHandle() ||
-              ChartHandle() => throw JsonFieldException.at(
-                json.path.named('inReplyTo'),
-                'a comment handle',
-              ),
-            },
-      resolved: json.boolean('resolved'),
-    );
-  }
+  factory CommentPart._read(CommentHandle handle, RecordingJsonReader r) =>
+      CommentPart(
+        handle: handle,
+        author: r.string('author'),
+        initials: r.stringOrNull('initials'),
+        date: _dateOrNull(r),
+        text: r.string('text'),
+        anchoredText: r.stringOrNull('anchoredText'),
+        inReplyTo: r.parsedOrNull(
+          'inReplyTo',
+          (text) => switch (DocumentPartHandle.parse(text)) {
+            final CommentHandle comment => comment,
+            null ||
+            InsertionHandle() ||
+            DeletionHandle() ||
+            EquationHandle() ||
+            ImageHandle() ||
+            ChartHandle() => null,
+          },
+          'a comment handle',
+        ),
+        resolved: r.boolean('resolved'),
+      );
 
   @override
   final CommentHandle handle;
@@ -133,15 +119,13 @@ final class InsertionPart extends DocumentPart {
     required this.text,
   });
 
-  factory InsertionPart._fromJson(InsertionHandle handle, JsonObject json) {
-    _onlyFields(json, _trackedChangeFields, 'an insertion');
-    return InsertionPart(
-      handle: handle,
-      author: json.string('author'),
-      date: _dateOrNull(json),
-      text: json.string('text'),
-    );
-  }
+  factory InsertionPart._read(InsertionHandle handle, RecordingJsonReader r) =>
+      InsertionPart(
+        handle: handle,
+        author: r.string('author'),
+        date: _dateOrNull(r),
+        text: r.string('text'),
+      );
 
   @override
   final InsertionHandle handle;
@@ -168,15 +152,13 @@ final class DeletionPart extends DocumentPart {
     required this.text,
   });
 
-  factory DeletionPart._fromJson(DeletionHandle handle, JsonObject json) {
-    _onlyFields(json, _trackedChangeFields, 'a deletion');
-    return DeletionPart(
-      handle: handle,
-      author: json.string('author'),
-      date: _dateOrNull(json),
-      text: json.string('text'),
-    );
-  }
+  factory DeletionPart._read(DeletionHandle handle, RecordingJsonReader r) =>
+      DeletionPart(
+        handle: handle,
+        author: r.string('author'),
+        date: _dateOrNull(r),
+        text: r.string('text'),
+      );
 
   @override
   final DeletionHandle handle;
@@ -198,10 +180,8 @@ final class DeletionPart extends DocumentPart {
 final class EquationPart extends DocumentPart {
   const EquationPart({required this.handle, required this.omml});
 
-  factory EquationPart._fromJson(EquationHandle handle, JsonObject json) {
-    _onlyFields(json, const {'handle', 'omml'}, 'an equation');
-    return EquationPart(handle: handle, omml: json.string('omml'));
-  }
+  factory EquationPart._read(EquationHandle handle, RecordingJsonReader r) =>
+      EquationPart(handle: handle, omml: r.string('omml'));
 
   @override
   final EquationHandle handle;
@@ -218,13 +198,10 @@ final class EquationPart extends DocumentPart {
 sealed class ImagePart extends DocumentPart {
   const ImagePart({required this.handle, this.altText, this.title});
 
-  factory ImagePart._fromJson(ImageHandle handle, JsonObject json) =>
-      switch (json.string('stored')) {
-        'embedded' => EmbeddedImagePart._fromJson(handle, json),
-        'linked' => LinkedImagePart._fromJson(handle, json),
-        final stored => throw FormatException(
-          '`stored` is not embedded or linked: $stored',
-        ),
+  factory ImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
+      switch (r.oneOf('stored', _ImageStorage.values, (s) => s.spelling)) {
+        _ImageStorage.embedded => EmbeddedImagePart._read(handle, r),
+        _ImageStorage.linked => LinkedImagePart._read(handle, r),
       };
 
   @override
@@ -246,23 +223,14 @@ final class EmbeddedImagePart extends ImagePart {
     super.title,
   });
 
-  factory EmbeddedImagePart._fromJson(ImageHandle handle, JsonObject json) {
-    _onlyFields(json, const {
-      'handle',
-      'stored',
-      'mediaType',
-      'bytes',
-      'altText',
-      'title',
-    }, 'an embedded image');
-    return EmbeddedImagePart(
-      handle: handle,
-      mediaType: json.parsed('mediaType', ImageMediaType.parse, 'a media type'),
-      bytes: json.parsed('bytes', base64Decode, 'base64'),
-      altText: json.stringOrNull('altText'),
-      title: json.stringOrNull('title'),
-    );
-  }
+  factory EmbeddedImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
+      EmbeddedImagePart(
+        handle: handle,
+        mediaType: r.parsed('mediaType', ImageMediaType.parse, 'a media type'),
+        bytes: r.parsed('bytes', base64Decode, 'base64'),
+        altText: r.stringOrNull('altText'),
+        title: r.stringOrNull('title'),
+      );
 
   final ImageMediaType mediaType;
 
@@ -272,7 +240,7 @@ final class EmbeddedImagePart extends ImagePart {
   @override
   JsonObject toJson() => JsonObject.of({
     'handle': handle.toJson(),
-    'stored': 'embedded',
+    'stored': _ImageStorage.embedded.spelling,
     'mediaType': mediaType.toJson(),
     'bytes': base64Encode(bytes),
     'altText': ?altText,
@@ -289,21 +257,13 @@ final class LinkedImagePart extends ImagePart {
     super.title,
   });
 
-  factory LinkedImagePart._fromJson(ImageHandle handle, JsonObject json) {
-    _onlyFields(json, const {
-      'handle',
-      'stored',
-      'target',
-      'altText',
-      'title',
-    }, 'a linked image');
-    return LinkedImagePart(
-      handle: handle,
-      target: json.parsed('target', Uri.tryParse, 'a URI'),
-      altText: json.stringOrNull('altText'),
-      title: json.stringOrNull('title'),
-    );
-  }
+  factory LinkedImagePart._read(ImageHandle handle, RecordingJsonReader r) =>
+      LinkedImagePart(
+        handle: handle,
+        target: r.parsed('target', Uri.tryParse, 'a URI'),
+        altText: r.stringOrNull('altText'),
+        title: r.stringOrNull('title'),
+      );
 
   /// Where the image's bytes are.
   final Uri target;
@@ -311,7 +271,7 @@ final class LinkedImagePart extends ImagePart {
   @override
   JsonObject toJson() => JsonObject.of({
     'handle': handle.toJson(),
-    'stored': 'linked',
+    'stored': _ImageStorage.linked.spelling,
     'target': target.toString(),
     'altText': ?altText,
     'title': ?title,
@@ -323,10 +283,8 @@ final class LinkedImagePart extends ImagePart {
 final class ChartPart extends DocumentPart {
   const ChartPart({required this.handle, required this.chartXml});
 
-  factory ChartPart._fromJson(ChartHandle handle, JsonObject json) {
-    _onlyFields(json, const {'handle', 'chartXml'}, 'a chart');
-    return ChartPart(handle: handle, chartXml: json.string('chartXml'));
-  }
+  factory ChartPart._read(ChartHandle handle, RecordingJsonReader r) =>
+      ChartPart(handle: handle, chartXml: r.string('chartXml'));
 
   @override
   final ChartHandle handle;
@@ -339,7 +297,17 @@ final class ChartPart extends DocumentPart {
       JsonObject.of({'handle': handle.toJson(), 'chartXml': chartXml});
 }
 
-const _trackedChangeFields = {'handle', 'author', 'date', 'text'};
+/// Where an image's bytes are, which its JSON's `stored` field names.
+enum _ImageStorage {
+  embedded('embedded'),
+  linked('linked');
+
+  const _ImageStorage(this.spelling);
+
+  /// How the `stored` field writes it, kept apart from the Dart name so a
+  /// rename cannot change the JSON.
+  final String spelling;
+}
 
 JsonObject _trackedChangeJson(
   DocumentPartHandle handle,
@@ -353,13 +321,5 @@ JsonObject _trackedChangeJson(
   'text': text,
 });
 
-void _onlyFields(JsonObject json, Set<String> fields, String what) {
-  for (final key in json.keys) {
-    if (!fields.contains(key)) {
-      throw FormatException('`$key` is not a field of $what');
-    }
-  }
-}
-
-RecordedTime? _dateOrNull(JsonObject json) =>
-    json.parsedOrNull('date', RecordedTime.parse, 'an ISO 8601 time');
+RecordedTime? _dateOrNull(RecordingJsonReader r) =>
+    r.parsedOrNull('date', RecordedTime.parse, 'an ISO 8601 time');

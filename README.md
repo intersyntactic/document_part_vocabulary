@@ -46,7 +46,9 @@ a zone it doesn't name.
 
 `toJson` and `DocumentPart.fromJson` carry a part as JSON. The handle says
 which case it is. A read is strict: a field missing, extra or of the wrong
-type is a `FormatException`.
+type is a `JsonFieldException`, whose message never repeats what the sender
+wrote: it names a field the code knows by its path, and counts extra fields
+rather than naming them.
 
 ## What it leaves out
 
