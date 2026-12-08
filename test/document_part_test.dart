@@ -190,6 +190,28 @@ void main() {
       }
     });
 
+    test('a refusal never repeats what the sender wrote', () {
+      const sent = 'sender-words';
+      for (final bad in [
+        withField(parts.first, sent, 1),
+        withField(parts[5], 'stored', sent),
+        withField(parts.first, 'inReplyTo', sent),
+        withField(parts.first, 'handle', sent),
+      ]) {
+        expect(
+          () => DocumentPart.fromJson(bad),
+          throwsA(
+            isA<JsonFieldException>().having(
+              (e) => e.message,
+              'message',
+              isNot(contains(sent)),
+            ),
+          ),
+          reason: '$bad',
+        );
+      }
+    });
+
     test('a field from another case is refused', () {
       expect(
         () => DocumentPart.fromJson(withField(parts[2], 'omml', '<m:oMath/>')),
