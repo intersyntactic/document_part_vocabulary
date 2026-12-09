@@ -219,9 +219,14 @@ void main() {
     test('an optional field present as null reads as absent', () {
       final comment = parts[1].toJson().withFields({
         'initials': null,
+        'date': null,
         'anchoredText': null,
+        'inReplyTo': null,
       });
-      expect(DocumentPart.fromJson(comment).toJson(), parts[1].toJson());
+      expect(
+        DocumentPart.fromJson(comment).toJson(),
+        parts[1].toJson().without({'date', 'inReplyTo'}),
+      );
     });
 
     test('a field from another case is refused', () {
